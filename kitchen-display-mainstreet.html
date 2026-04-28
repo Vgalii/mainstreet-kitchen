@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Main Street Pizza — Kitchen Display</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+  :root {
+    --bg:        #0d0d0d;
+    --surface:   #161616;
+    --card:      #1c1c1c;
+    --border:    #2a2a2a;
+    --amber:     #f59e0b;
+    --amber-dim: #92610a;
+    --green:     #22c55e;
+    --blue:      #3b82f6;
+    --red:       #ef4444;
+    --muted:     #6b7280;
+    --text:      #e5e5e5;
+    --text-dim:  #9ca3af;
+    --scanline:  rgba(255,255,255,0.015);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* scanline texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      var(--scanline) 2px,
+      var(--scanline) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface);
+    border-bottom: 2px solid var(--amber);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .brand-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--amber);
+    line-height: 1;
+  }
+
+  .brand-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .clock-wrap {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  #live-clock {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 20px;
+    color: var(--amber);
+    letter-spacing: 2px;
+  }
+
+  /* refresh progress bar */
+  .refresh-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+  }
+
+  .refresh-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .refresh-bar-bg {
+    width: 120px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  #refresh-bar {
+    height: 100%;
+    background: var(--amber);
+    border-radius: 2px;
+    width: 100%;
+    transition: width 1s linear;
+  }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+  }
+
+  .stat-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dot-new      { background: var(--amber); }
+  .dot-prep     { background: var(--blue); }
+  .dot-ready    { background: var(--green); }
+  .dot-total    { background: var(--muted); }
+
+  .stat-count { font-weight: 600; }
+
+  .stats-spacer { flex: 1; }
+
+  #last-refresh {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ── TOOLBAR ── */
+  .toolbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .tab-group, .sort-group, .date-group {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn, .sort-btn, .date-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text-dim);
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.15s;
+  }
+
+  .tab-btn:hover, .sort-btn:hover, .date-btn:hover {
+    border-color: var(--amber-dim);
+    color: var(--text);
+  }
+
+  .tab-btn.active, .sort-btn.active, .date-btn.active {
+    background: var(--amber);
+    color: #000;
+    border-color: var(--amber);
+    font-weight: 600;
+  }
+
+  .toolbar-sep {
+    width: 1px;
+    height: 28px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+
+  .date-range-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .date-input {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .date-input:focus { outline: 1px solid var(--amber); }
+
+  .date-range-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .export-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    padding: 5px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--amber-dim);
+    background: transparent;
+    color: var(--amber);
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.15s;
+    margin-left: auto;
+  }
+
+  .export-btn:hover {
+    background: var(--amber);
+    color: #000;
+  }
+
+  /* ── GRID ── */
+  .orders-grid {
+    padding: 20px 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+  }
+
+  .empty-state {
+    padding: 80px 24px;
+    text-align: center;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    grid-column: 1/-1;
+  }
+
+  .empty-icon {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 12px;
+    opacity: 0.3;
+  }
+
+  /* ── ORDER CARD ── */
+  .order-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: cardIn 0.2s ease;
+  }
+
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .order-card.status-new      { border-left: 4px solid var(--amber); }
+  .order-card.status-preparing{ border-left: 4px solid var(--blue); }
+  .order-card.status-ready    { border-left: 4px solid var(--green); }
+  .order-card.status-done     { border-left: 4px solid var(--muted); opacity: 0.6; }
+
+  .card-header {
+    padding: 12px 16px 10px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .order-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 1px;
+    color: var(--amber);
+    line-height: 1;
+  }
+
+  .order-age {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .status-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .badge-new      { background: rgba(245,158,11,0.15); color: var(--amber); border: 1px solid var(--amber-dim); }
+  .badge-preparing{ background: rgba(59,130,246,0.15); color: var(--blue);  border: 1px solid #1d4ed8; }
+  .badge-ready    { background: rgba(34,197,94,0.15);  color: var(--green); border: 1px solid #15803d; }
+  .badge-done     { background: rgba(107,114,128,0.15);color: var(--muted); border: 1px solid #374151; }
+
+  .card-customer {
+    padding: 10px 16px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .customer-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .customer-phone {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .pickup-time {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--amber);
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .placed-time {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .card-items {
+    padding: 10px 16px;
+    flex: 1;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 5px 0;
+    font-size: 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .item-row:last-child { border-bottom: none; }
+
+  .item-desc { flex: 1; }
+  .item-name { color: var(--text); font-weight: 500; }
+  .item-addon {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 2px;
+    font-style: italic;
+  }
+
+  .item-qty {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+    padding-left: 12px;
+    padding-top: 1px;
+  }
+
+  .card-totals {
+    padding: 8px 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .totals-row {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .totals-total {
+    color: var(--text);
+    font-weight: 600;
+    font-size: 14px;
+    margin-top: 2px;
+  }
+
+  .card-action {
+    padding: 10px 16px;
+  }
+
+  .action-btn {
+    width: 100%;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 9px;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+
+  .action-btn:hover   { opacity: 0.85; }
+  .action-btn:active  { transform: scale(0.98); }
+
+  .btn-start  { background: var(--amber); color: #000; }
+  .btn-ready  { background: var(--blue);  color: #fff; }
+  .btn-done   { background: var(--green); color: #000; }
+  .btn-done-state { background: var(--border); color: var(--muted); cursor: default; }
+  .btn-done-state:hover { opacity: 1; }
+
+  /* ── SETUP MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--amber);
+    border-radius: 10px;
+    padding: 32px;
+    width: 460px;
+    max-width: 90vw;
+  }
+
+  .modal-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: var(--amber);
+    margin-bottom: 6px;
+  }
+
+  .modal-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 24px;
+    line-height: 1.5;
+  }
+
+  .modal label {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .modal input {
+    width: 100%;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    padding: 9px 12px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .modal input:focus { outline: 1px solid var(--amber); }
+
+  .modal-hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+
+  .modal-hint code {
+    font-family: 'IBM Plex Mono', monospace;
+    background: var(--card);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+    color: var(--amber);
+  }
+
+  .modal-save-btn {
+    width: 100%;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    padding: 11px;
+    border-radius: 5px;
+    border: none;
+    background: var(--amber);
+    color: #000;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+
+  .modal-save-btn:hover { opacity: 0.9; }
+
+  .modal-error {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--red);
+    margin-top: 10px;
+    display: none;
+  }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--amber);
+    border-radius: 6px;
+    padding: 10px 18px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--amber);
+    z-index: 999;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP MODAL -->
+<div class="modal-overlay" id="setup-modal" style="display:none;">
+  <div class="modal">
+    <div class="modal-title">Main Street Pizza</div>
+    <div class="modal-subtitle">Kitchen Display — First-time setup.<br>Enter your Supabase credentials to connect.</div>
+
+    <label for="sb-url">Supabase Project URL</label>
+    <input type="text" id="sb-url" placeholder="https://xxxx.supabase.co" autocomplete="off">
+
+    <label for="sb-key">Supabase Anon Key</label>
+    <input type="text" id="sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." autocomplete="off">
+
+    <div class="modal-hint">
+      Find these in your Supabase project under<br>
+      <code>Settings → API</code>. Enter the URL <strong>without</strong> the <code>/rest/v1</code> suffix.
+    </div>
+
+    <button class="modal-save-btn" onclick="saveCredentials()">Connect Kitchen Display</button>
+    <div class="modal-error" id="modal-error"></div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="brand">
+    <span class="brand-name">Main Street Pizza</span>
+    <span class="brand-tag">Kitchen Display</span>
+  </div>
+  <div class="clock-wrap">
+    <div class="refresh-bar-wrap">
+      <span class="refresh-label">Next refresh</span>
+      <div class="refresh-bar-bg"><div id="refresh-bar"></div></div>
+    </div>
+    <div id="live-clock">--:-- --</div>
+  </div>
+</header>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-pill"><span class="stat-dot dot-new"></span><span>New: <span class="stat-count" id="count-new">0</span></span></div>
+  <div class="stat-pill"><span class="stat-dot dot-prep"></span><span>Preparing: <span class="stat-count" id="count-prep">0</span></span></div>
+  <div class="stat-pill"><span class="stat-dot dot-ready"></span><span>Ready: <span class="stat-count" id="count-ready">0</span></span></div>
+  <div class="stat-pill"><span class="stat-dot dot-total"></span><span>Showing: <span class="stat-count" id="count-showing">0</span></span></div>
+  <div class="stats-spacer"></div>
+  <div id="last-refresh">Never refreshed</div>
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <!-- Status filter -->
+  <div class="tab-group" id="status-tabs">
+    <button class="tab-btn active" data-status="active">Active</button>
+    <button class="tab-btn" data-status="new">New</button>
+    <button class="tab-btn" data-status="preparing">Preparing</button>
+    <button class="tab-btn" data-status="ready">Ready</button>
+    <button class="tab-btn" data-status="done">Done</button>
+    <button class="tab-btn" data-status="all">All</button>
+  </div>
+
+  <div class="toolbar-sep"></div>
+
+  <!-- Date filter -->
+  <div class="date-group" id="date-tabs">
+    <button class="date-btn active" data-date="today">Today</button>
+    <button class="date-btn" data-date="yesterday">Yesterday</button>
+    <button class="date-btn" data-date="week">This Week</button>
+    <button class="date-btn" data-date="all">All</button>
+  </div>
+
+  <div class="date-range-wrap">
+    <span class="date-range-label">From</span>
+    <input type="date" class="date-input" id="date-from">
+    <span class="date-range-label">To</span>
+    <input type="date" class="date-input" id="date-to">
+    <button class="date-btn" onclick="applyCustomRange()">Go</button>
+  </div>
+
+  <div class="toolbar-sep"></div>
+
+  <!-- Sort -->
+  <div class="sort-group" id="sort-tabs">
+    <button class="sort-btn active" data-sort="pickup-asc">Pickup ▲</button>
+    <button class="sort-btn" data-sort="pickup-desc">Pickup ▼</button>
+    <button class="sort-btn" data-sort="status">Status</button>
+    <button class="sort-btn" data-sort="newest">Newest</button>
+  </div>
+
+  <button class="export-btn" onclick="exportCSV()">Export CSV</button>
+</div>
+
+<!-- ORDERS GRID -->
+<div class="orders-grid" id="orders-grid">
+  <div class="empty-state"><span class="empty-icon">🍕</span>Loading orders...</div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ─── CREDENTIALS ───────────────────────────────────────────────
+let SUPABASE_URL = '';
+let SUPABASE_KEY = '';
+
+function loadCredentials() {
+  try {
+    SUPABASE_URL = localStorage.getItem('msp_sb_url') || '';
+    SUPABASE_KEY = localStorage.getItem('msp_sb_key') || '';
+  } catch(e) {}
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    document.getElementById('setup-modal').style.display = 'flex';
+  } else {
+    init();
+  }
+}
+
+function saveCredentials() {
+  const url = document.getElementById('sb-url').value.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
+  const key = document.getElementById('sb-key').value.trim();
+  const err = document.getElementById('modal-error');
+  if (!url.startsWith('https://') || !url.includes('supabase')) {
+    err.textContent = 'URL must start with https:// and include supabase.co';
+    err.style.display = 'block'; return;
+  }
+  if (key.length < 20) {
+    err.textContent = 'Anon key looks too short — paste the full key.';
+    err.style.display = 'block'; return;
+  }
+  try {
+    localStorage.setItem('msp_sb_url', url);
+    localStorage.setItem('msp_sb_key', key);
+  } catch(e) {}
+  SUPABASE_URL = url;
+  SUPABASE_KEY = key;
+  document.getElementById('setup-modal').style.display = 'none';
+  init();
+}
+
+// ─── STATE ─────────────────────────────────────────────────────
+let allOrders    = [];
+let statusFilter = 'active';
+let dateFilter   = 'today';
+let sortMode     = 'pickup-asc';
+let customFrom   = null;
+let customTo     = null;
+let refreshTimer = null;
+let countdownSec = 30;
+
+// ─── INIT ──────────────────────────────────────────────────────
+function init() {
+  startClock();
+  fetchOrders();
+  startRefreshCountdown();
+}
+
+// ─── CLOCK ─────────────────────────────────────────────────────
+function startClock() {
+  function tick() {
+    const now = new Date();
+    let h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+    const ampm = h >= 12 ? 'pm' : 'am';
+    h = h % 12 || 12;
+    document.getElementById('live-clock').textContent =
+      `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} ${ampm}`;
+  }
+  tick();
+  setInterval(tick, 1000);
+}
+
+// ─── REFRESH COUNTDOWN ─────────────────────────────────────────
+function startRefreshCountdown() {
+  countdownSec = 30;
+  updateProgressBar();
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => {
+    countdownSec--;
+    updateProgressBar();
+    if (countdownSec <= 0) {
+      fetchOrders();
+      countdownSec = 30;
+    }
+  }, 1000);
+}
+
+function updateProgressBar() {
+  const pct = (countdownSec / 30) * 100;
+  document.getElementById('refresh-bar').style.width = pct + '%';
+}
+
+// ─── FETCH ─────────────────────────────────────────────────────
+async function fetchOrders() {
+  try {
+    const url = `${SUPABASE_URL}/rest/v1/orders?select=*&order=created_at.desc`;
+    const res = await fetch(url, {
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+    allOrders = await res.json();
+    renderOrders();
+    const now = new Date();
+    document.getElementById('last-refresh').textContent =
+      `Refreshed ${now.getHours()%12||12}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')} ${now.getHours()>=12?'pm':'am'}`;
+  } catch(e) {
+    showToast('Error fetching orders: ' + e.message);
+    console.error(e);
+  }
+}
+
+// ─── FILTERS ───────────────────────────────────────────────────
+function filterOrders() {
+  let orders = [...allOrders];
+
+  // Status
+  if (statusFilter === 'active') {
+    orders = orders.filter(o => ['new','preparing','ready'].includes(o.status));
+  } else if (statusFilter !== 'all') {
+    orders = orders.filter(o => o.status === statusFilter);
+  }
+
+  // Date
+  if (dateFilter !== 'all' && !customFrom) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (dateFilter === 'today') {
+      orders = orders.filter(o => new Date(o.created_at) >= today);
+    } else if (dateFilter === 'yesterday') {
+      const yest = new Date(today); yest.setDate(yest.getDate()-1);
+      orders = orders.filter(o => {
+        const d = new Date(o.created_at);
+        return d >= yest && d < today;
+      });
+    } else if (dateFilter === 'week') {
+      const weekAgo = new Date(today); weekAgo.setDate(weekAgo.getDate()-6);
+      orders = orders.filter(o => new Date(o.created_at) >= weekAgo);
+    }
+  } else if (customFrom) {
+    const from = new Date(customFrom);
+    const to   = customTo ? new Date(customTo + 'T23:59:59') : new Date();
+    orders = orders.filter(o => {
+      const d = new Date(o.created_at);
+      return d >= from && d <= to;
+    });
+  }
+
+  // Sort
+  if (sortMode === 'pickup-asc') {
+    orders.sort((a,b) => (a.pickup_time||'').localeCompare(b.pickup_time||''));
+  } else if (sortMode === 'pickup-desc') {
+    orders.sort((a,b) => (b.pickup_time||'').localeCompare(a.pickup_time||''));
+  } else if (sortMode === 'status') {
+    const rank = {new:0, preparing:1, ready:2, done:3};
+    orders.sort((a,b) => (rank[a.status]??9)-(rank[b.status]??9));
+  } else if (sortMode === 'newest') {
+    orders.sort((a,b) => new Date(b.created_at)-new Date(a.created_at));
+  }
+
+  return orders;
+}
+
+// ─── RENDER ────────────────────────────────────────────────────
+function renderOrders() {
+  const orders = filterOrders();
+  const grid = document.getElementById('orders-grid');
+
+  // Stats
+  document.getElementById('count-new').textContent    = allOrders.filter(o=>o.status==='new').length;
+  document.getElementById('count-prep').textContent   = allOrders.filter(o=>o.status==='preparing').length;
+  document.getElementById('count-ready').textContent  = allOrders.filter(o=>o.status==='ready').length;
+  document.getElementById('count-showing').textContent = orders.length;
+
+  if (orders.length === 0) {
+    grid.innerHTML = `<div class="empty-state"><span class="empty-icon">🍕</span>No orders match this filter.</div>`;
+    return;
+  }
+
+  grid.innerHTML = orders.map((o, idx) => renderCard(o, idx+1)).join('');
+}
+
+function renderCard(o, idx) {
+  const status   = o.status || 'new';
+  const badge    = `<span class="status-badge badge-${status}">${status}</span>`;
+  const age      = getAge(o.created_at);
+  const placed   = formatDate(o.created_at);
+  const items    = parseItems(o.items);
+  const subtotal = parseFloat(o.subtotal||0).toFixed(2);
+  const tax      = parseFloat(o.tax||0).toFixed(2);
+  const total    = parseFloat(o.total||0).toFixed(2);
+
+  const itemsHTML = items.map(item => {
+    const addons = item.item_addons && item.item_addons.length
+      ? `<div class="item-addon">+ ${item.item_addons.map(a=>a.addon_name||a).join(', ').replace(/_/g,' ')}</div>` : '';
+    return `<div class="item-row">
+      <div class="item-desc">
+        <div class="item-name">${cap(item.size_name||'')} ${cap(item.product_name||'')}</div>
+        ${addons}
+      </div>
+      <div class="item-qty">×${item.quantity||1}</div>
+    </div>`;
+  }).join('');
+
+  let actionHTML = '';
+  if (status === 'new') {
+    actionHTML = `<button class="action-btn btn-start" onclick="updateStatus('${o.id}','preparing')">▶ START</button>`;
+  } else if (status === 'preparing') {
+    actionHTML = `<button class="action-btn btn-ready" onclick="updateStatus('${o.id}','ready')">✓ READY</button>`;
+  } else if (status === 'ready') {
+    actionHTML = `<button class="action-btn btn-done" onclick="updateStatus('${o.id}','done')">✓ DONE — PICKED UP</button>`;
+  } else {
+    actionHTML = `<button class="action-btn btn-done-state" disabled>Done</button>`;
+  }
+
+  return `<div class="order-card status-${status}" id="card-${o.id}">
+    <div class="card-header">
+      <div>
+        <div class="order-num">#${String(idx).padStart(3,'0')}</div>
+        <div class="order-age">${age}</div>
+      </div>
+      ${badge}
+    </div>
+    <div class="card-customer">
+      <div class="customer-name">${esc(o.customer_name||'—')}</div>
+      <div class="customer-phone">${esc(o.phone||'—')}</div>
+      <div class="pickup-time">🕐 ${esc(o.pickup_time||'—')}</div>
+      <div class="placed-time">Placed: ${placed}</div>
+    </div>
+    <div class="card-items">${itemsHTML || '<div style="color:var(--muted);font-size:13px;">No items</div>'}</div>
+    <div class="card-totals">
+      <div class="totals-row"><span>Subtotal</span><span>$${subtotal}</span></div>
+      <div class="totals-row"><span>Tax (11%)</span><span>$${tax}</span></div>
+      <div class="totals-row totals-total"><span>Total</span><span>$${total}</span></div>
+    </div>
+    <div class="card-action">${actionHTML}</div>
+  </div>`;
+}
+
+// ─── STATUS UPDATE ─────────────────────────────────────────────
+async function updateStatus(id, newStatus) {
+  // Optimistic UI
+  const card = document.getElementById('card-'+id);
+  if (card) { card.style.opacity = '0.5'; card.style.pointerEvents = 'none'; }
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${id}`, {
+      method: 'PATCH',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({ status: newStatus })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const order = allOrders.find(o=>o.id===id);
+    if (order) order.status = newStatus;
+    renderOrders();
+    showToast(`Order updated → ${newStatus.toUpperCase()}`);
+  } catch(e) {
+    showToast('Update failed: ' + e.message);
+    if (card) { card.style.opacity = ''; card.style.pointerEvents = ''; }
+  }
+}
+
+// ─── EXPORT CSV ────────────────────────────────────────────────
+function exportCSV() {
+  const orders = filterOrders();
+  const cols = ['Order#','Date','Time','Customer','Phone','Pickup Time','Status','Items','Subtotal','Tax','Total'];
+  const rows = orders.map((o,i) => {
+    const d = new Date(o.created_at);
+    const date = d.toLocaleDateString('en-CA');
+    const time = d.toLocaleTimeString('en-CA', {hour:'2-digit',minute:'2-digit'});
+    const items = parseItems(o.items).map(it=>
+      `${it.quantity||1}x ${cap(it.size_name||'')} ${cap(it.product_name||'')}${it.item_addons&&it.item_addons.length?' (+'+it.item_addons.map(a=>a.addon_name||a).join(',')+')':''}`
+    ).join(' | ');
+    return [
+      String(i+1).padStart(3,'0'), date, time,
+      o.customer_name||'', o.phone||'', o.pickup_time||'',
+      o.status||'', items,
+      parseFloat(o.subtotal||0).toFixed(2),
+      parseFloat(o.tax||0).toFixed(2),
+      parseFloat(o.total||0).toFixed(2)
+    ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(',');
+  });
+  const csv = [cols.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `main-street-pizza-orders-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+function applyCustomRange() {
+  customFrom = document.getElementById('date-from').value || null;
+  customTo   = document.getElementById('date-to').value   || null;
+  if (customFrom || customTo) {
+    dateFilter = 'custom';
+    document.querySelectorAll('.date-btn[data-date]').forEach(b=>b.classList.remove('active'));
+  }
+  renderOrders();
+}
+
+// ─── HELPERS ───────────────────────────────────────────────────
+function parseItems(raw) {
+  if (!raw) return [];
+  try { return typeof raw === 'string' ? JSON.parse(raw) : raw; } catch(e) { return []; }
+}
+
+function getAge(ts) {
+  if (!ts) return '';
+  const ms = Date.now() - new Date(ts).getTime();
+  const m = Math.floor(ms/60000);
+  if (m < 1)  return 'just now';
+  if (m < 60) return `${m}m ago`;
+  return `${Math.floor(m/60)}h ${m%60}m ago`;
+}
+
+function formatDate(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  return d.toLocaleDateString('en-CA', {month:'short',day:'numeric'}) + ' ' +
+         d.toLocaleTimeString('en-CA', {hour:'2-digit',minute:'2-digit'});
+}
+
+function cap(s) { return s.replace(/\b\w/g, c=>c.toUpperCase()); }
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// ─── TOOLBAR WIRING ────────────────────────────────────────────
+document.querySelectorAll('#status-tabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#status-tabs .tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    statusFilter = btn.dataset.status;
+    renderOrders();
+  });
+});
+
+document.querySelectorAll('#date-tabs .date-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#date-tabs .date-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    dateFilter = btn.dataset.date;
+    customFrom = null; customTo = null;
+    document.getElementById('date-from').value = '';
+    document.getElementById('date-to').value = '';
+    renderOrders();
+  });
+});
+
+document.querySelectorAll('#sort-tabs .sort-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#sort-tabs .sort-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    sortMode = btn.dataset.sort;
+    renderOrders();
+  });
+});
+
+// ─── START ─────────────────────────────────────────────────────
+loadCredentials();
+</script>
+</body>
+</html>
